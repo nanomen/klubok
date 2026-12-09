@@ -41,7 +41,6 @@ export const yarns = [
     id: "nepal",
     name: "Nepal",
     brand: "DROPS",
-    img: "assets/cream-yarn.webp",
     fiber: "65% шерсть, 35% альпака",
     type: "Шерсть",
     length: 75,
@@ -58,7 +57,6 @@ export const yarns = [
     id: "air",
     name: "Air",
     brand: "DROPS",
-    img: "assets/blue-yarn.webp",
     fiber: "65% альпака, 28% полиамид, 7% шерсть",
     type: "Альпака",
     length: 150,
@@ -75,7 +73,6 @@ export const yarns = [
     id: "cotton",
     name: "Летняя",
     brand: "Пехорка",
-    img: "assets/green-yarn.webp",
     fiber: "100% мерсеризованный хлопок",
     type: "Хлопок",
     length: 330,
@@ -92,7 +89,6 @@ export const yarns = [
     id: "safran",
     name: "Safran",
     brand: "DROPS",
-    img: "assets/pink-yarn.webp",
     fiber: "100% хлопок",
     type: "Хлопок",
     length: 160,
@@ -109,7 +105,6 @@ export const yarns = [
     id: "alpine",
     name: "Популярная",
     brand: "Пехорка",
-    img: "assets/lilac-yarn.webp",
     fiber: "50% шерсть, 50% акрил",
     type: "Шерсть",
     length: 133,
@@ -122,7 +117,12 @@ export const yarns = [
     hex: ["#b5a2c5", "#b09c8a", "#71546c"],
     similar: ["nepal"],
   },
-];
+].map((y) => {
+  const colorPhotos = y.colors.map(
+    (_, index) => `assets/yarn-${y.id}-${index}.webp`,
+  );
+  return { ...y, img: colorPhotos[0], colorPhotos };
+});
 export const patterns = [
   [
     "sweater",
@@ -466,7 +466,10 @@ export const posts = [
   tags,
   likes,
   hours,
-  img: patterns.find((p) => p.id === pattern).img,
+  img:
+    id === "p1"
+      ? "assets/aran-editorial.webp"
+      : patterns.find((p) => p.id === pattern).img,
   yarn: patterns.find((p) => p.id === pattern).yarn,
   tech: patterns.find((p) => p.id === pattern).tech,
   kind: pattern === "swatch" ? "В процессе" : "Готовая работа",

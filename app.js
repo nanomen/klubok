@@ -155,14 +155,53 @@ function toast(msg) {
   toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), 2600);
 }
 function header() {
-  $("#header").innerHTML =
-    `<div class="wrap header-inner"><a href="#feed" class="brand" aria-label="Клубок — главная"><img src="assets/logo.svg" alt="">Клубок</a><nav class="main-nav" aria-label="Основная навигация">${navs.map(([id, name, ic]) => `<a class="nav-item ${view === id ? "active" : ""}" data-nav="${id}" href="#${id}" ${view === id ? 'aria-current="page"' : ""}>${I(ic, 18)}<span>${id === "projects" ? '<span class="nav-long">Мои </span><span class="desktop-project-label">проекты</span><span class="mobile-project-label">Проекты</span>' : name}</span></a>`).join("")}</nav><div class="header-tools">${ib("search", "search", "Поиск")}${ib("notifications", "bell", "Уведомления", "", "icon-btn bell " + (state.read ? "" : "unread"))}<a class="account" href="#profile/me" aria-label="Мой профиль">${photo(state.profile.avatar, "", "avatar")}${I("down", 14)}</a></div></div>`;
+  const links = navs
+    .map(([id, name, ic]) => {
+      const current = view === id;
+      const label =
+        id === "projects"
+          ? '<span class="nav-long">Мои </span>проекты'
+          : e(name);
+      return `<a class="nav-item ${current ? "active" : ""}" data-nav="${id}" href="#${id}" ${current ? 'aria-current="page"' : ""}>
+      ${I(ic, 19)}<span>${label}</span>
+    </a>`;
+    })
+    .join("");
+  $("#header").innerHTML = `<div class="wrap header-inner">
+    <a href="#feed" class="brand" aria-label="Клубок — главная"><img src="assets/logo.svg" alt="">Клубок</a>
+    <nav class="main-nav" aria-label="Основная навигация">${links}</nav>
+    <div class="header-tools">
+      ${button("search", I("search", 17) + "<span>Найти в Клубке</span>", "header-search", "", 'aria-label="Поиск в Клубке"')}
+      ${ib("notifications", "bell", "Уведомления", "", "icon-btn bell " + (state.read ? "" : "unread"))}
+      <a class="account" href="#profile/me" aria-label="Мой профиль">${photo(state.profile.avatar, "", "avatar")}</a>
+    </div>
+  </div>`;
 }
 function actionBar(p) {
   return `<div class="actions">${button("like", I("heart", 18) + " " + (p.likes + Number(state.likes.includes(p.id))), "action " + (state.likes.includes(p.id) ? "liked" : ""), p.id, `aria-label="Нравится" aria-pressed="${state.likes.includes(p.id)}"`)}${button("comments", I("comment", 18) + " " + (state.comments[p.id] || []).length, "action", p.id, 'aria-label="Комментарии"')}${ib("share", "share", "Поделиться", p.id, "action")}${ib("save-post", "save", state.saves.includes(p.id) ? "Убрать из сохранённых" : "Сохранить публикацию", p.id, "action last " + (state.saves.includes(p.id) ? "selected" : ""))}</div>`;
 }
 function postCard(p) {
-  return `<article class="post"><div class="card-head">${author(p.author, postTime(p))}${ib("post-menu", "more", "Действия с публикацией", p.id)}</div><div class="photo-wrap">${button("post", p.video ? `<video src="${e(src(p.img))}" muted preload="metadata"></video>` : photo(p.img, p.title), "post-photo", p.id, 'aria-label="' + e(p.title) + '"')}${p.pattern ? button("pattern", I("book", 13) + " Схема внутри", "photo-badge", p.pattern) : ""}</div><div class="post-copy">${button("post", e(p.title), "post-title", p.id)}<p>${e(p.body)}</p>${tags(p.tags)}</div>${actionBar(p)}</article>`;
+  const saved = state.saves.includes(p.id),
+    liked = state.likes.includes(p.id);
+  const media = p.video
+    ? `<video muted playsinline preload="metadata" src="${e(src(p.img))}"></video>`
+    : photo(p.img, p.title);
+  const kind = p.kind === "В процессе" ? "В процессе" : p.tech;
+  return `<article class="post">
+    <div class="photo-wrap">
+      ${button("post", media, "post-photo", p.id, 'aria-label="' + e(p.title) + '"')}
+      ${button("save-post", I("save", 18), "pin-save " + (saved ? "selected" : ""), p.id, `aria-pressed="${saved}" aria-label="${saved ? "Убрать из сохранённых" : "Сохранить публикацию"}"`)}
+      ${p.pattern ? button("pattern", I("book", 13) + "Схема", "photo-badge", p.pattern, 'aria-label="Открыть схему"') : ""}
+    </div>
+    <div class="post-copy">
+      <div class="post-kicker"><span>${e(kind)}</span>${ib("post-menu", "more", "Действия с публикацией", p.id, "post-options")}</div>
+      ${button("post", e(p.title), "post-title", p.id)}
+      <div class="post-credit">
+        ${button("author", photo(profile(p.author).avatar, "", "avatar") + "<span>" + e(profile(p.author).name) + "</span>", "pin-author", p.author)}
+        ${button("like", I("heart", 15) + String(p.likes + Number(liked)), "action " + (liked ? "liked" : ""), p.id, `aria-label="Нравится" aria-pressed="${liked}"`)}
+      </div>
+    </div>
+  </article>`;
 }
 function tab(act, id, label, active, ic = "") {
   return button(
@@ -175,7 +214,7 @@ function tab(act, id, label, active, ic = "") {
 }
 function aside() {
   const pp = state.projects.filter((j) => j.progress < 100).slice(0, 2);
-  return `<aside class="aside"><section class="panel"><div class="panel-head"><h2>${I("folder", 19)}Мои проекты</h2><a href="#projects" class="subtle-btn" aria-label="Все проекты">${I("right", 17)}</a></div>${pp.map((j) => button("project", photo(j.img, j.title) + `<span class="mini-info"><strong>${e(j.title)}</strong><small>${e(pat(j.pattern)?.tech || "Вязание")} · В работе</small>${progress(j.progress)}</span>`, "mini-project", j.id)).join("") || button("project-new", I("plus", 15) + " Начать проект", "btn soft")}</section><section class="panel"><div class="panel-head"><h2>${I("trending", 19)}Популярные теги</h2></div><div class="chips">${["спицы", "крючок", "кардиган", "амигуруми", "свитер", "пряжа", "процесс", "араны"].map((x, i) => button("tag", "#" + x, "chip c" + [0, 1, 3, 2, 4, 0, 1, 2][i], x)).join("")}</div></section><section class="panel"><div class="panel-head"><h2>${I("users", 19)}Авторы недели</h2></div>${["elena", "daria", "vera"].map((id, i) => `<div class="person-row">${author(id, ["Вязание крючком", "Трикотаж спицами", "Амигуруми"][i])}${ib("follow", state.following.includes(id) ? "check" : "plus", state.following.includes(id) ? "Отписаться" : "Подписаться", id, "round-follow " + (state.following.includes(id) ? "on" : ""))}</div>`).join("")}</section><div class="side-footer"><img src="assets/logo.svg" width="17" height="17" alt=""> Клубок · Сообщество вязания</div></aside>`;
+  return `<aside class="aside"><section class="panel"><div class="panel-head"><h2>${I("folder", 19)}Мои проекты</h2><a href="#projects" class="subtle-btn" aria-label="Все проекты">${I("right", 17)}</a></div>${pp.map((j) => button("project", photo(j.img, j.title) + `<span class="mini-info"><strong>${e(j.title)}</strong><small>${e(pat(j.pattern)?.tech || "Вязание")} · В работе</small>${progress(j.progress)}</span>`, "mini-project", j.id)).join("") || button("project-new", I("plus", 15) + " Начать проект", "btn soft")}</section><section class="panel"><div class="panel-head"><h2>${I("trending", 19)}Популярные теги</h2></div><div class="chips">${["спицы", "крючок", "кардиган", "амигуруми", "свитер", "пряжа", "процесс", "араны"].map((x, i) => button("tag", "#" + x, "chip c" + [0, 1, 3, 2, 4, 0, 1, 2][i], x)).join("")}</div></section><section class="panel"><div class="panel-head"><h2>${I("users", 19)}Авторы недели</h2></div>${["elena", "daria", "vera"].map((id, i) => `<div class="person-row">${author(id, ["Вязание крючком", "Трикотаж спицами", "Амигуруми"][i])}${ib("follow", state.following.includes(id) ? "check" : "plus", state.following.includes(id) ? "Отписаться" : "Подписаться", id, "round-follow " + (state.following.includes(id) ? "on" : ""))}</div>`).join("")}</section></aside>`;
 }
 function feed() {
   let items = posts().filter(
@@ -208,13 +247,71 @@ function feed() {
       p.author === "me" ? 100 : p.tags.filter((t) => interests.has(t)).length;
     items.sort((a, b) => interest(b) - interest(a));
   }
-  return `<div class="hero"><div class="hero-content"><h1>Лента вдохновения</h1><p>Работы, идеи и находки тех, кто любит вязать.</p>${button("compose", I("plus", 18) + "Создать публикацию", "btn primary")}</div></div><div class="dashboard"><section><div class="feed-toolbar"><div class="tab-row">${tab("feed-tab", "foryou", "Для вас", feedTab === "foryou", "sparkle")}${tab("feed-tab", "following", "Подписки", feedTab === "following", "users")}${tab("feed-tab", "popular", "Популярное", feedTab === "popular", "fire")}</div>${button("feed-filter", I("sliders", 15) + "Фильтры" + (Object.values(feedFilter).some(Boolean) ? " •" : ""), "btn filter-btn")}</div>${topic ? `<div class="community-banner"><strong>#${e(topic)}</strong>${button("subscribe-topic", state.topics.includes(topic) ? "Вы подписаны" : "Подписаться", "btn soft", topic)}${ib("clear-topic", "close", "Закрыть тему")}</div>` : ""}${Object.values(feedFilter).some(Boolean) ? `<div class="active-filters">${button("clear-filter", e([feedFilter.tech, feedFilter.kind, feedFilter.saved ? "Сохранённые" : ""].filter(Boolean).join(" · ")) + " " + I("close", 13), "chip c0")}</div>` : ""}<div class="feed-grid">${items.map(postCard).join("") || empty("Пока нет публикаций", "Попробуйте изменить фильтры или подпишитесь на автора.", button("reset-feed", "Показать всю ленту", "btn soft"))}</div></section>${aside()}</div>`;
+  const filters = Object.values(feedFilter).some(Boolean);
+  const filterLabels = [
+    feedFilter.tech,
+    feedFilter.kind,
+    feedFilter.saved ? "Сохранённые" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const topicBanner = topic
+    ? `<div class="community-banner"><strong>#${e(topic)}</strong>${button("subscribe-topic", state.topics.includes(topic) ? "Вы подписаны" : "Подписаться", "btn soft", topic)}${ib("clear-topic", "close", "Закрыть тему")}</div>`
+    : "";
+  return `<section class="season-feature" aria-labelledby="season-title">
+    <div class="season-copy">
+      <div class="season-label">${I("sparkle", 15)} Подборка сезона</div>
+      <h2 id="season-title">Мягкая <em>зима</em></h2>
+      <p>Объёмные косы, мягкая шерсть и схемы<br class="desktop-break"> для самых тёплых вещей.</p>
+      <a class="btn primary season-link" href="#patterns/winter">Смотреть подборку ${I("arrow", 17)}</a>
+    </div>
+    <div class="season-image">
+      <img class="cover-photo" src="assets/winter-editorial.webp" alt="Клубок натуральной шерсти в руках вязальщицы" fetchpriority="high"/>
+      <div class="season-swatches" role="img" aria-label="Палитра подборки: каштановый, пыльная роза, песочный и молочный"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+  <section class="stream" aria-labelledby="feed-title">
+    <div class="stream-heading"><h1 id="feed-title">Лента вдохновения</h1>
+      ${button("compose", I("plus", 17) + "<span>Создать публикацию</span>", "btn compose-btn", "", 'aria-label="Создать публикацию"')}
+    </div>
+    <div class="feed-toolbar">
+      <div class="tab-row">
+        ${tab("feed-tab", "foryou", "Для вас", feedTab === "foryou")}
+        ${tab("feed-tab", "following", "Подписки", feedTab === "following")}
+        ${tab("feed-tab", "popular", "Популярное", feedTab === "popular")}
+      </div>
+      ${button("feed-filter", I("sliders", 15) + "Фильтры" + (filters ? " •" : ""), "btn filter-btn")}
+    </div>
+    ${topicBanner}
+    ${filters ? `<div class="active-filters">${button("clear-filter", e(filterLabels) + " " + I("close", 13), "chip c0")}</div>` : ""}
+    <div class="feed-grid">${items.map(postCard).join("") || empty("Пока нет публикаций", "Попробуйте изменить фильтры или подпишитесь на автора.", button("reset-feed", "Показать всю ленту", "btn soft"))}</div>
+  </section>
+  ${aside()}`;
 }
 function patternTile(p) {
   return `<article class="tile">${button("pattern", photo(p.img, p.title), "tile-image", p.id)}<div class="tile-body">${button("pattern", "<h2>" + e(p.title) + "</h2>", "tile-title", p.id)}<p>${e(p.tech)} · ${e(p.level)}</p><div class="tile-foot"><span class="price">${access(p) && p.price ? "В библиотеке" : price(p)}</span>${ib("save-pattern", "save", state.savedPatterns.includes(p.id) ? "Убрать схему" : "Сохранить схему", p.id, "action " + (state.savedPatterns.includes(p.id) ? "selected" : ""))}</div></div></article>`;
 }
+const selectedYarnColors = new Map();
 function yarnTile(y) {
-  return `<article class="tile">${button("yarn", photo(y.img, y.name), "tile-image", y.id)}<div class="tile-body">${button("yarn", "<h2>" + e(y.brand + " " + y.name) + "</h2>", "tile-title", y.id)}<p>${e(y.fiber)}</p><div class="tile-foot"><span>${y.length} м / ${y.weight} г</span><span class="price">≈ ${y.price} ₽</span></div></div></article>`;
+  const color = selectedYarnColors.get(y.id) || 0;
+  const swatches = y.colors
+    .map((name, i) =>
+      button(
+        "tile-color",
+        "",
+        "swatch" + (color === i ? " active" : ""),
+        y.id,
+        `style="--swatch:${y.hex[i]}" data-color="${i}" aria-label="${e(name)}" aria-pressed="${color === i}" title="${e(name)}"`,
+      ),
+    )
+    .join("");
+  return `<article class="tile yarn-tile">
+    ${button("yarn", photo(y.colorPhotos[color], y.name + " · " + y.colors[color]), "tile-image", y.id)}
+    <div class="tile-body">
+      ${button("yarn", "<h2>" + e(y.brand + " " + y.name) + "</h2>", "tile-title", y.id)}
+      <p>${e(y.fiber)}</p><div class="color-samples" role="group" aria-label="Оттенки ${e(y.name)}">${swatches}</div>
+      <div class="tile-foot"><span>${y.length} м / ${y.weight} г</span><span class="price">≈ ${y.price} ₽</span></div>
+    </div></article>`;
 }
 function projectTile(j) {
   return `<article class="project-card">${button("project", photo(j.img, j.title) + "<h2>" + e(j.title) + "</h2>", "", j.id)}<p>${e(j.progress === 100 ? "Завершён" : j.progress === 0 ? "Запланирован" : "В работе")}</p>${progress(j.progress)}</article>`;
@@ -224,11 +321,17 @@ const sectionHead = (title, sub, action = "") =>
 function catalog() {
   const isY = view === "yarns",
     isMarket = view === "market";
-  const subtitle = isY
-    ? "Состав, оттенки и подходящие схемы для каждого мотка."
-    : isMarket
-      ? "Схемы, видеоуроки и мастер-классы от авторов сообщества."
-      : "Найдите модель для своего следующего проекта.";
+  const winter =
+    view === "patterns" &&
+    arg === "winter" &&
+    catalogFilter.season === "Осень / зима";
+  const subtitle = winter
+    ? "Зимние модели из библиотеки схем Клубка."
+    : isY
+      ? "Состав, оттенки и подходящие схемы для каждого мотка."
+      : isMarket
+        ? "Схемы, видеоуроки и мастер-классы от авторов сообщества."
+        : "Найдите модель для своего следующего проекта.";
   const action = isMarket
     ? button(
         "material-new",
@@ -298,7 +401,7 @@ function catalog() {
           .join("")
       : "";
   return (
-    sectionHead(titles[view], subtitle, action) +
+    sectionHead(winter ? "Мягкая зима" : titles[view], subtitle, action) +
     `<div class="catalog-tools"><div class="tab-row">${tabs}</div><label class="searchline">${I("search", 17)}<input id="catalog-search" placeholder="${isY ? "Найти пряжу" : "Найти схему"}" aria-label="Поиск в каталоге" value="${e(searchQuery)}"></label>${button("catalog-filter", I("sliders", 16) + "Фильтры", "btn")}</div>${Object.values(catalogFilter).some(Boolean) ? `<div class="active-filters">${button("reset-catalog", e(Object.values(catalogFilter).filter(Boolean).join(" · ")) + " " + I("close", 14), "chip c0")}</div>` : ""}<div class="catalog-grid">${items.map(isY ? yarnTile : patternTile).join("") || empty("Ничего не найдено", "Поменяйте запрос или добавьте материал в библиотеку.", button("reset-catalog", "Сбросить поиск", "btn soft"))}</div>`
   );
 }
@@ -428,7 +531,17 @@ function profileView() {
   }
   return `<div class="profile-head">${photo(u.avatar, "", "avatar")}<div><h1>${e(u.name)}</h1><p>${e(u.bio)}</p><div class="profile-stats"><span>${mine.length} публикаций</span>${me ? button("following-list", state.following.length + " подписок") : ""}${button("followers-list", (me ? 0 : Number(state.following.includes(id))) + " подписчиков", "", id)}</div></div>${me ? button("edit-profile", I("edit", 16) + "Редактировать", "btn") : button("follow", state.following.includes(id) ? "Вы подписаны" : "Подписаться", "btn soft", id)}</div><div class="tab-row profile-tabs">${choices.map(([v, n]) => tab("profile-tab", v, n, profileTab === v)).join("")}</div>${content}`;
 }
+// Measure the cards themselves so text wrapping and font or viewport changes keep the gallery packed.
+const galleryObserver = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const gap =
+      parseFloat(getComputedStyle(target.parentElement).columnGap) || 0;
+    target.style.gridRowEnd =
+      "span " + Math.ceil(target.getBoundingClientRect().height + gap);
+  }
+});
 function render() {
+  galleryObserver.disconnect();
   header();
   main.innerHTML =
     '<div class="wrap">' +
@@ -440,6 +553,9 @@ function render() {
           ? profileView()
           : catalog()) +
     "</div>";
+  main
+    .querySelectorAll(".feed-grid > .post, .feed-grid > .empty")
+    .forEach((card) => galleryObserver.observe(card));
   document.title = (titles[view] || "Клубок") + " · Клубок";
 }
 function route() {
@@ -455,6 +571,10 @@ function route() {
     searchQuery = "";
     catalogFilter = {};
     profileTab = "posts";
+  }
+  if (next === "patterns" && id === "winter") {
+    catalogFilter = { season: "Осень / зима" };
+    libraryTab = "all";
   }
   view = next;
   arg = id;
@@ -476,6 +596,8 @@ function closeDialog() {
 function openModal(type, id = "", extra = null, remember = false) {
   if (remember && modalState) modalHistory.push(modalState);
   else if (!remember) modalHistory = [];
+  if (type === "yarn" && extra === null)
+    extra = selectedYarnColors.get(id) || 0;
   modalState = { type, id, extra };
   drawModal();
   if (!dlg.open) dlg.showModal();
@@ -490,7 +612,40 @@ function drawModal() {
     return;
   }
   const [title, body] = result;
-  dlg.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>${ib("close", "close", "Закрыть")}</div><div class="dialog-body">${modalHistory.length ? button("back", "← Назад", "text-btn back-btn") : ""}${body}<div class="inline-status" aria-live="polite"></div></div>`;
+  dlg.dataset.view = type;
+  const back = modalHistory.length
+    ? ib("back", "arrow", "Назад", "", "icon-btn dialog-back")
+    : "";
+  dlg.innerHTML = `<div class="dialog-head">${back}<h2 id="dialog-title">${e(title)}</h2>${ib("close", "close", "Закрыть")}</div>
+    <div class="dialog-body">${body}<div class="inline-status" aria-live="polite"></div></div>`;
+  if (["post", "pattern", "yarn"].includes(type)) {
+    const container = dlg.querySelector(".dialog-body");
+    const image = container.querySelector(
+      ":scope > .detail-img, :scope > video",
+    );
+    if (image) {
+      const figure = document.createElement("figure");
+      figure.className = "detail-art";
+      figure.append(image);
+      const content = document.createElement("div");
+      content.className = "detail-copy";
+      content.append(...container.childNodes);
+      container.classList.add("detail-layout");
+      container.append(figure, content);
+      const start = content.querySelector(".detail-break");
+      if (start) {
+        const rest = document.createElement("div");
+        rest.className = "detail-more";
+        let node = start;
+        while (node) {
+          const next = node.nextSibling;
+          rest.append(node);
+          node = next;
+        }
+        container.append(rest);
+      }
+    }
+  }
 }
 function comments(id) {
   const list = state.comments[id] || [];
@@ -566,7 +721,7 @@ function patternDetail(p) {
             y.fiber + " · " + y.length + " м / " + y.weight + " г",
           )
         : "") +
-      "<h3>Инструкция</h3>" +
+      '<h3 class="detail-break">Инструкция</h3>' +
       (can
         ? '<ol class="instructions">' +
           guide.map((s) => "<li>" + e(s) + "</li>").join("") +
@@ -741,7 +896,7 @@ function modalContent(type, id, extra) {
             e(profile(post(p.repost)?.author).name) +
             "</p>"
           : "") +
-        (pp || y ? "<h3>К этой работе</h3>" : "") +
+        (pp || y ? '<h3 class="detail-break">К этой работе</h3>' : "") +
         (pp
           ? mediaRow("pattern", pp.id, pp.img, pp.title, "Схема · " + pp.tech)
           : "") +
@@ -759,7 +914,11 @@ function modalContent(type, id, extra) {
     if (!y) return null;
     return [
       y.brand + " " + y.name,
-      photo(y.img, y.name, "detail-img") +
+      photo(
+        y.colorPhotos[color],
+        y.brand + " " + y.name + " · " + y.colors[color],
+        "detail-img",
+      ) +
         '<span class="badge">' +
         e(y.brand) +
         "</span><h3>Цвет · " +
@@ -772,7 +931,7 @@ function modalContent(type, id, extra) {
               "",
               `swatch ${color === i ? "active" : ""}`,
               i,
-              `style="background:${y.hex[i]}" aria-label="${e(c)}" title="${e(c)}"`,
+              `style="--swatch:${y.hex[i]}" aria-pressed="${color === i}" aria-label="${e(c)}" title="${e(c)}"`,
             ),
           )
           .join("") +
@@ -785,7 +944,7 @@ function modalContent(type, id, extra) {
           ["Сезон", y.season],
           ["Ориентир цены", y.price + " ₽ / моток"],
         ]) +
-        `<a class="btn primary" href="${shopLink(y)}" target="_blank" rel="noopener">Найти в магазине ${I("arrow", 15)}</a><h3>Подходящие схемы</h3>` +
+        `<a class="btn primary" href="${shopLink(y)}" target="_blank" rel="noopener">Найти в магазине ${I("arrow", 15)}</a><h3 class="detail-break">Подходящие схемы</h3>` +
         patterns()
           .filter((p) => p.yarn === id)
           .map((p) =>
@@ -1023,6 +1182,7 @@ function modalContent(type, id, extra) {
     return [
       "Действия с публикацией",
       '<div class="menu-list">' +
+        button("comments", I("comment") + "Комментарии", "", id) +
         button("author", I("user") + "Профиль автора", "", p.author) +
         (p.author !== "me"
           ? button(
@@ -1285,6 +1445,11 @@ document.addEventListener("click", async (ev) => {
     render();
     return;
   }
+  if (a === "reset-catalog" && view === "patterns" && arg === "winter") {
+    libraryTab = "all";
+    go("patterns");
+    return;
+  }
   if (a === "reset-catalog") {
     catalogFilter = {};
     searchQuery = "";
@@ -1326,9 +1491,23 @@ document.addEventListener("click", async (ev) => {
     dlg.querySelector("[name=text]")?.focus({ preventScroll: true });
     return;
   }
+  if (a === "tile-color") {
+    selectedYarnColors.set(id, Number(el.dataset.color));
+    render();
+    main
+      .querySelector(
+        `[data-act="tile-color"][data-id="${CSS.escape(id)}"][data-color="${el.dataset.color}"]`,
+      )
+      ?.focus({ preventScroll: true });
+    return;
+  }
   if (a === "yarn-color") {
     modalState.extra = Number(id);
-    drawModal();
+    selectedYarnColors.set(modalState.id, Number(id));
+    update();
+    dlg
+      .querySelector('[data-act="yarn-color"][aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
     return;
   }
   if (a === "buy") {

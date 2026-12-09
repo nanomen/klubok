@@ -35,4 +35,4 @@ python3 -m http.server 3000
 
 ## Материалы
 
-Демонстрационные фотографии и портреты созданы с помощью генерации изображений. PDF и видеоуроки подготовлены для демоверсии. Шрифт Inter распространяется по [SIL Open Font License](assets/Inter-LICENSE.txt).
+Демонстрационные фотографии и портреты созданы с помощью генерации изображений. PDF и видеоуроки подготовлены для демоверсии. Шрифты [Inter](assets/Inter-LICENSE.txt) и [Cormorant Garamond](assets/Cormorant-Garamond-LICENSE.txt) распространяются по SIL Open Font License.
